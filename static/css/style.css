@@ -1,0 +1,527 @@
+body {
+    background-image: url("/static/images/village.jpeg");
+    background-size: cover; /* L'image couvrira toute la page */
+    background-repeat: no-repeat; /* Évite la répétition de l'image */
+    background-attachment: fixed; /* L'image reste fixe lors du défilement */
+    background-position: center; /* L'image est centrée */
+    margin: 0;
+    font-family: 'Cinzel', serif; /* Police élégante pour le thème du jeu */
+    line-height: 1.6;
+    color: #e5e5e5; /* Couleur claire du texte */
+}
+
+.player-item.eliminated {
+    text-decoration: line-through;
+    color: red;
+    opacity: 0.6;
+}
+/* Barre de navigation */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #1a1a1a;
+    color: #f1c40f;
+    padding: 15px 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5);
+}
+
+.navbar .logo {
+    font-size: 24px;
+    font-weight: bold;
+    color: #f39c12;
+}
+
+.navbar .nav-links {
+    display: flex;
+    gap: 15px;
+}
+
+.navbar .nav-links a {
+    color: #f1c40f;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 5px;
+}
+
+.navbar .nav-links a:hover {
+    background-color: #f39c12;
+    color: black;
+}
+
+/* Conteneur principal */
+.content {
+    margin: 20px auto;
+    padding: 20px;
+    width: 90%;
+    max-width: 800px;
+    background: rgba(20, 20, 20, 0.8);
+    border: 1px solid #444;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(5px);
+}
+
+.content h1 {
+    font-size: 2.5rem;
+    margin-bottom: 20px;
+    color: #f39c12;
+    text-align: center;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.content p {
+    font-size: 1rem;
+    color: #ddd;
+    line-height: 1.8;
+    text-align: center;
+}
+
+.content button {
+    display: block;
+    margin: 10px auto;
+    padding: 10px 20px;
+    font-size: 1rem;
+    background: #f39c12;
+    color: black;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.6);
+}
+
+.content button:hover {
+    background-color: #d35400;
+    color: white;
+}
+
+/* Alertes */
+.alert {
+    margin: 20px auto;
+    padding: 10px;
+    width: 90%;
+    text-align: center;
+    border-radius: 5px;
+    color: white;
+}
+.host-actions {
+    margin-top: 20px;
+    text-align: center;
+}
+
+.host-actions .button {
+    padding: 10px 20px;
+    background-color: #3498db;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+}
+
+.host-actions .button:hover {
+    background-color: #2980b9;
+}
+
+.alert.success {
+    background-color: #28a745;
+}
+
+.alert.danger {
+    background-color: #dc3545;
+}
+
+.alert.info {
+    background-color: #17a2b8;
+}
+
+/* Listes */
+ul {
+    list-style: none;
+    padding: 0;
+}
+
+li {
+    margin-bottom: 10px;
+    word-wrap: break-word;
+}
+
+.button {
+    display: inline-block;
+    padding: 10px 15px;
+    color: black;
+    background-color: #f39c12;
+    text-decoration: none;
+    border-radius: 5px;
+    margin: 5px;
+}
+
+.button:hover {
+    background-color: #d35400;
+    color: white;
+}
+
+/* Formulaires */
+form {
+    margin: 20px auto;
+    width: 100%;
+    max-width: 400px;
+}
+
+form input[type="text"],
+form input[type="email"],
+form input[type="password"] {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+    border: 1px solid #555;
+    background: #1a1a1a;
+    color: #ddd;
+    border-radius: 5px;
+}
+
+form button {
+    width: 100%;
+    padding: 10px;
+    background: #f39c12;
+    color: black;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.6);
+}
+
+form button:hover {
+    background-color: #d35400;
+    color: white;
+}
+
+/* Chat */
+#chat {
+    background: rgba(0, 0, 0, 0.7);
+    padding: 15px;
+    border-radius: 10px;
+    border: 1px solid #555;
+}
+
+
+/* Média Queries */
+
+/* Écrans moyens (tablettes) */
+@media screen and (max-width: 768px) {
+    .navbar {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 10px;
+    }
+
+    .navbar .nav-links {
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+    }
+
+    .navbar .nav-links a {
+        width: 100%;
+        text-align: left;
+    }
+
+    .content {
+        margin: 10px;
+        padding: 10px;
+        width: 95%;
+    }
+
+    .content h1 {
+        font-size: 2rem;
+    }
+}
+
+/* Petits écrans (téléphones) */
+@media screen and (max-width: 480px) {
+    .content {
+        margin: 5px;
+        padding: 10px;
+        width: 95%;
+    }
+
+    h1, h2, h3 {
+        font-size: 1.5rem;
+        text-align: center;
+    }
+
+    p {
+        font-size: 0.9rem;
+        line-height: 1.4;
+    }
+
+    button {
+        font-size: 0.9rem;
+        padding: 10px;
+    }
+
+    form input,
+    form button {
+        width: 100%;
+        font-size: 0.9rem;
+        padding: 10px;
+    }
+
+    .alert {
+        margin: 10px 0;
+        padding: 10px;
+        font-size: 0.9rem;
+    }
+
+    .navbar {
+        padding: 10px;
+    }
+
+    .navbar .nav-links {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .navbar .nav-links a {
+        font-size: 0.9rem;
+    }
+}
+
+
+/* Messages de l'utilisateur actuel */
+.message.user {
+    background: rgba(80, 80, 80, 0.9);
+    color: #fff;
+    border: 1px solid #555;
+}
+
+/* Effet au survol */
+.message:hover {
+    background: rgba(70, 70, 70, 0.9);
+    transform: scale(1.01);
+}
+
+/* Animation d'apparition */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Conteneur des messages */
+#messages {
+    height: 300px;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #1a1a1a, #0e0e0e);
+    color: #ddd; /* Texte clair pour tous les messages */
+    padding: 10px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6);
+    border: 1px solid #444;
+}
+
+/* Message individuel */
+.message {
+    margin-bottom: 15px;
+    padding: 10px;
+    border-radius: 10px;
+    background: rgba(40, 40, 40, 0.95); /* Fond plus clair */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    animation: fadeIn 0.3s ease-in-out;
+    color: #ddd; /* Texte clair pour une meilleure lisibilité */
+}
+
+/* En-tête du message (pseudo et heure) */
+.message-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    color: #f1c40f; /* Jaune doré pour différencier */
+}
+
+/* Contenu du message */
+.message-content {
+    font-size: 1rem;
+    color: #eee; /* Texte blanc cassé */
+    margin-top: 5px;
+    word-wrap: break-word;
+}
+
+/* Zone de saisie */
+#message-box {
+    width: calc(100% - 90px);
+    padding: 10px;
+    margin-bottom: 10px;
+    border: 1px solid #444;
+    border-radius: 5px;
+    background: #1a1a1a;
+    color: #fff; /* Texte blanc */
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* Bouton d'envoi */
+#send {
+    padding: 10px 15px;
+    background: #f39c12; /* Orange vif */
+    color: black;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.6);
+}
+
+#send:hover {
+    background: #e67e22; /* Orange plus foncé */
+    color: white;
+}
+
+
+/* Bloc de message */
+.message-block {
+    margin-bottom: 15px;
+    padding: 10px;
+    background: rgba(40, 40, 40, 0.9); /* Fond légèrement transparent */
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    transition: transform 0.2s ease, background 0.3s ease;
+}
+
+/* Effet au survol */
+.message-block:hover {
+    background: rgba(60, 60, 60, 0.9);
+    transform: scale(1.02);
+}
+
+
+
+/* Messages propres à l'utilisateur */
+.message-block.user {
+    background: rgba(80, 80, 80, 0.95); /* Différenciation pour les messages de l'utilisateur */
+    border: 1px solid #555;
+}
+#werewolf-vote {
+    display: block; /* Assurez-vous que le conteneur est visible */
+}
+
+.vote-button {
+    padding: 10px 20px;
+    margin: 5px;
+    background: #e74c3c;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background 0.3s ease;
+}
+
+.vote-button:hover {
+    background: #c0392b;
+}
+
+
+.werewolf-chat {
+    background-color: rgba(255, 0, 0, 0.1);
+    border-left: 5px solid red;
+    padding: 10px;
+    margin: 5px 0;
+    border-radius: 5px;
+}
+
+/* Phase de jour */
+body.day {
+    background-image: url("/static/images/village.jpeg");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    color: black; /* Texte lisible sur fond clair */
+}
+
+/* Phase de nuit */
+body.night {
+    background-image: url("/static/images/foret.jpeg");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    color: white; /* Texte lisible sur fond sombre */
+}
+.fade-in.night {
+    animation: fadeInNight 3s ease-in-out;
+}
+
+.fade-in.day {
+    animation: fadeInDay 3s ease-in-out;
+}
+
+@keyframes fadeInNight {
+    from { background-color: black; opacity: 0; }
+    to { background-color: midnightblue; opacity: 1; }
+}
+
+@keyframes fadeInDay {
+    from { background-color: white; opacity: 0; }
+    to { background-color: lightgoldenrodyellow; opacity: 1; }
+}
+.notification {
+    display: none;
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: #444;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-size: 1em;
+    z-index: 1000;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+.fade-in {
+    animation: fadeInOut 3s ease-in-out;
+}
+
+@keyframes fadeInOut {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -60%);
+    }
+    20% {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+    80% {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -40%);
+    }
+}
+
+
+#end-phase .button {
+    padding: 10px 20px;
+    background-color: #e74c3c;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+}
+
+#end-phase .button:hover {
+    background-color: #c0392b;
+}
+
+#background-audio {
+    display: none; /* Masquer le lecteur audio pour l'utilisateur */
+}

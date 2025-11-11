@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Jeu en cours - Partie {{ game.name }}</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+        <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+        <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    </head>
+    <body id="game-body" class="{{ game.current_phase }}">
+        <div class="navbar">
+            <div class="logo">Loup-Garou</div>
+            <div class="nav-links">
+                <a href="/">Accueil</a>
+                <a href="/rules" class="active">Règles</a>
+                <a href="/logout">Déconnexion</a>
+            </div>
+        </div>
+    
+</head>
+<body id="game-body" class="{{ game.current_phase }}">
+    <div class="content">
+        <h1>Partie {{ game.name }}</h1>
+        <p>Rôle attribué : 
+            <span class="role-icon">
+                {% if player.role == 'Loup-Garou' %}
+                    <img src="{{ url_for('static', filename='images/werewolf.png') }}" alt="Loup-Garou" class="role-image">
+                    Loup-Garou
+                {% elif player.role == 'Voyante' %}
+                    <img src="{{ url_for('static', filename='images/seer.png') }}" alt="Voyante" class="role-image">
+                    Voyante
+                {% elif player.role == 'Sorcière' %}
+                    <img src="{{ url_for('static', filename='images/sorceress.png') }}" alt="Sorcière" class="role-image">
+                    Sorcière
+                {% elif player.role == 'Cupidon' %}
+                    <img src="{{ url_for('static', filename='images/cupid.png') }}" alt="Cupidon" class="role-image">
+                    Cupidon
+                {% elif player.role == 'Fou' %}
+                    <img src="{{ url_for('static', filename='images/fou.png') }}" alt="Fou" class="role-image">
+                    Fou
+                {% else %}
+                    <img src="{{ url_for('static', filename='images/villager.png') }}" alt="Villageois" class="role-image">
+                    Villageois
+                {% endif %}
+
+            </span>
+        </p>
+        <div id="players-list">
+            <h2>Liste des joueurs</h2>
+            <ul>
+                {% for p in players %}
+                <li class="player-item {% if p.eliminated %}eliminated{% endif %}">
+                    {{ p.username }}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div id="voting" style="display: none;">
+            <h2>Votez pour éliminer un joueur</h2>
+            <div id="voting-options">
+                {% for player in players %}
+                    {% if not player.eliminated %}
+                        <button class="vote-button" onclick="castVote('{{ player.user_id }}')">
+                            {{ player.username }}
+                        </button>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        
+        <p id="night-timer" style="display: none;">Temps restant pour la phase de nuit : 2:00</p>
+
+        <!-- Conteneur pour les notifications -->
+        <div id="notification" class="notification" style="display: none;"></div>
+
+        <!-- Conteneur pour les animations de transition -->
+        <div id="phase-transition" class="phase-transition"></div>
+
+        <!-- Minuteur -->
+        {% if player.eliminated %}
+        <a href="{{ url_for('eliminated_page', game_id=game.id) }}" class="button">Aller à la salle des éliminés</a>
+        {% endif %}
+        
+        <p id="timer">Temps restant : 5:00</p>
+        {% if not player.eliminated %}
+        <div id="chat" class="chat-container">
+            <h2>Discussion</h2>
+            {% if game.current_phase == 'night' and player.role == "Loup-Garou" %}
+                <div id="messages" class="messages-container">
+                    <!-- Les messages s'afficheront ici -->
+                </div>
+                <input type="text" id="message-box" placeholder="Tapez votre message..." class="message-input">
+                <button id="send" class="auth-button">Envoyer</button>
+            {% elif game.current_phase == 'night' %}
+                <p>Le chat est désactivé pour les non-Loups-Garous pendant la nuit.</p>
+            {% else %}
+                <div id="messages" class="messages-container">
+                    <!-- Les messages s'afficheront ici -->
+                </div>
+                <input type="text" id="message-box" placeholder="Tapez votre message..." class="message-input">
+                <button id="send" class="auth-button">Envoyer</button>
+            {% endif %}
+        </div>
+        {% else %}
+        <p>Vous êtes éliminé et ne pouvez plus participer à la discussion.</p>
+        {% endif %}
+        {% if player.role == 'Loup-Garou' and game.current_phase == 'night' %}
+        <div id="werewolf-vote">
+            <h2>Votez pour choisir une victime</h2>
+            <div id="werewolf-voting-options">
+                {% for p in players %}
+                    {% if not p.eliminated and p.role != 'Loup-Garou' %}
+                        <button class="vote-button" onclick="castWerewolfVote('{{ p.user_id }}')">
+                            {{ p.username }}
+                        </button>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        </div>
+        {% if player.role == 'Cupidon' %}
+        <div id="cupid-action">
+            <h3>Action de Cupidon</h3>
+            {% if player.action_used %}
+                <p>Vous avez déjà utilisé votre pouvoir. Vous êtes maintenant un Villageois.</p>
+            {% else %}
+                <form method="POST" action="{{ url_for('cupid_action', game_id=game.id) }}">
+                    <label for="lover1_id">Choisissez le premier amoureux :</label>
+                    <select name="lover1_id" id="lover1_id">
+                        {% for p in players %}
+                            {% if p.user_id != session['user_id'] and not p.eliminated %}
+                                <option value="{{ p.user_id }}">{{ p.username }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                    <label for="lover2_id">Choisissez le second amoureux :</label>
+                    <select name="lover2_id" id="lover2_id">
+                        {% for p in players %}
+                            {% if p.user_id != session['user_id'] and not p.eliminated %}
+                                <option value="{{ p.user_id }}">{{ p.username }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="button">Valider</button>
+                </form>
+            {% endif %}
+        </div>
+        {% endif %}
+        <button onclick="playAudioTest()">Tester l'audio</button>
+        
+        {% if player.role == 'Sorcière' and game.current_phase == 'night' %}
+        <div id="sorceress-action">
+            <h3>Action de la Sorcière</h3>
+            <form method="POST" action="{{ url_for('sorceress_action', game_id=game.id) }}">
+                <label for="action">Choisissez une action :</label>
+                <select name="action" id="action">
+                    {% if not player.potion_heal_used %}
+                        <option value="heal">Utiliser la potion de soin</option>
+                    {% endif %}
+                    {% if not player.potion_poison_used %}
+                        <option value="poison">Utiliser la potion de poison</option>
+                    {% endif %}
+                </select>
+                <label for="target_id">Choisissez un joueur :</label>
+                <select name="target_id" id="target_id">
+                    {% for p in players %}
+                        {% if not p.eliminated %}
+                            <option value="{{ p.user_id }}">{{ p.username }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <button type="submit" class="button">Valider</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if player.role == 'Voyante' and game.current_phase == 'night' %}
+            <div id="seer-action">
+                <h3>Action de la Voyante</h3>
+                {% if player.action_used %}
+                    <p>Vous avez déjà utilisé votre pouvoir cette nuit.</p>
+                {% else %}
+                    <form method="POST" action="{{ url_for('seer_action', game_id=game.id) }}">
+                        <label for="target_id">Choisissez un joueur :</label>
+                        <select name="target_id" id="target_id">
+                            {% for p in players %}
+                                {% if p.user_id != session['user_id'] and not p.eliminated %}
+                                    <option value="{{ p.user_id }}">{{ p.username }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="button">Utiliser votre pouvoir</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        
+        
+        <!-- Section de vote -->
+        {% if game.current_phase == 'voting' and not player.eliminated %}
+        <div id="voting">
+            <h2>Votez pour éliminer un joueur</h2>
+            <div id="voting-options">
+                {% for p in players %}
+                    {% if not p.eliminated %}
+                        <button class="vote-button" onclick="castVote('{{ p.user_id }}')">
+                            {{ p.username }}
+                        </button>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% elif player.eliminated %}
+        <p>Vous êtes éliminé et ne pouvez plus voter.</p>
+        {% endif %}
+        
+    <p id="phase">Phase actuelle : {{ game.current_phase }}</p>
+
+    <script>
+       const socket = io();
+        const username = "{{ session['username'] }}";
+        const room = "game_{{ game.id }}";
+        let timerInterval;
+
+        // Join room
+        socket.emit('join', { username: username, room: room });
+
+        let phaseChangeInProgress = false;
+
+ 
+        document.addEventListener('DOMContentLoaded', () => {
+            const messagesDiv = document.getElementById('messages');
+            const chatDisabledMessage = document.querySelector('#chat p');
+
+            if ("{{ game.current_phase }}" === "night" && "{{ player.role }}" !== "Loup-Garou") {
+                if (messagesDiv) messagesDiv.style.display = 'none';
+                if (chatDisabledMessage) chatDisabledMessage.style.display = 'block';
+            } else {
+                if (messagesDiv) messagesDiv.style.display = 'block';
+                if (chatDisabledMessage) chatDisabledMessage.style.display = 'none';
+            }
+        });
+
+
+
+
+
+        // Écouter les actions des Loups-Garous
+        socket.on('werewolf_action', (data) => {
+            const notification = document.createElement('div');
+            notification.classList.add('notification');
+            notification.innerHTML = `
+                <strong>Système :</strong> Les Loups-Garous ont choisi une victime (${data.victim}) à ${data.timestamp}.
+            `;
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.appendChild(notification);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight; // Scroll automatique
+        });
+
+        // Casting a vote
+        function castVote(votedUserId) {
+        socket.emit('vote', { room: room, votedUserId: votedUserId });
+        }
+        // Listen for vote results
+        socket.on('vote_result', (data) => {
+    // Afficher une notification
+            alert(`${data.eliminatedPlayer} a été éliminé !`);
+
+            // Mettre à jour dynamiquement la liste des joueurs
+            const playersList = document.getElementById('players-list');
+            const eliminatedPlayerElement = [...playersList.children].find(li =>
+                li.textContent.trim() === data.eliminatedPlayer
+            );
+
+            if (eliminatedPlayerElement) {
+                eliminatedPlayerElement.classList.add('eliminated');
+                eliminatedPlayerElement.style.textDecoration = 'line-through';
+                eliminatedPlayerElement.style.color = 'red';
+            }
+
+            // Si d'autres sections doivent être mises à jour, ajoutez ici
+            const votingOptions = document.getElementById('voting-options');
+            if (votingOptions) {
+                votingOptions.innerHTML = ''; // Supprime les boutons de vote après élimination
+            }
+        });
+        <!-- Update the phase change event handler in the script section -->
+        // ... (keep existing socket initialization code)
+        socket.on('connect', () => {
+            console.log('Connected to server');
+        });
+
+        socket.on('disconnect', () => {
+            console.error('Disconnected from server');
+        });
+
+
+        socket.on('lover_died', (data) => {
+            alert(`${data.lover} est mort(e) d'amour suite à l'élimination de son/sa partenaire.`);
+        });
+
+        socket.on('notification', (data) => {
+            const notification = document.getElementById('notification');
+            notification.textContent = data.message;
+            notification.style.display = 'block';
+
+            // Cache la notification après quelques secondes
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        });
+
+        socket.on('cupid_announcement', (data) => {
+            if (data.game_id == "{{ game.id }}") {
+                const notification = document.getElementById('notification');
+                notification.textContent = data.message;
+                notification.style.display = 'block';
+
+                // Cache la notification après 5 secondes
+                setTimeout(() => {
+                    notification.style.display = 'none';
+                }, 5000);
+            }
+        });
+        socket.on('fool_win', (data) => {
+            alert(data.message); // Afficher un message indiquant que le Fou a gagné
+
+            // Créer un lecteur audio pour jouer le son crazy.mp3
+            const crazyAudio = new Audio(data.crazy_sound);
+            crazyAudio.play();
+
+            // Rediriger les joueurs vers la page d'accueil après 5 secondes
+            setTimeout(() => {
+                window.location.href = "/";
+            }, 5000);
+        });
+        socket.on('wolves_win', (data) => {
+            alert(data.message); // Afficher un message indiquant que les Loups-Garous ont gagné
+
+            // Créer un lecteur audio pour jouer le son werewolf.mp3
+            const werewolfAudio = new Audio(data.sound);
+            werewolfAudio.play();
+
+            // Rediriger les joueurs vers la page d'accueil après 5 secondes
+            setTimeout(() => {
+                window.location.href = "/";
+            }, 5000);
+        });
+
+        socket.on('villagers_win', (data) => {
+            alert(data.message); // Afficher un message indiquant que les Villageois ont gagné
+
+            // Créer un lecteur audio pour jouer le son win.mp3
+            const winAudio = new Audio(data.sound);
+            winAudio.play();
+
+            // Rediriger les joueurs vers la page d'accueil après 5 secondes
+            setTimeout(() => {
+                window.location.href = "/home";
+            }, 5000);
+        });
+
+
+       // Écouter l'annonce de la voyante
+        socket.on('seer_announcement', (data) => {
+            if (data.game_id == "{{ game.id }}") {
+                const notification = document.getElementById('notification');
+                notification.textContent = data.message;
+                notification.style.display = 'block';
+
+                // Cache le message après 5 secondes
+                setTimeout(() => {
+                    notification.style.display = 'none';
+                }, 5000);
+            }
+        });
+
+
+
+
+        // Notifications spécifiques aux rôles
+        if ("{{ player.role }}" === "Voyante") {
+            alert("C'est la nuit. Utilisez votre pouvoir pour inspecter un joueur.");
+        }
+
+        if ("{{ player.role }}" === "Cupidon") {
+            alert("Vous êtes Cupidon. Choisissez deux joueurs pour les rendre amoureux.");
+        }
+
+        if ("{{ player.role }}" === "Sorcière") {
+            alert("C'est la nuit. Vous pouvez utiliser vos potions pour soigner ou empoisonner un joueur.");
+        }
+        const sendButton = document.getElementById('send');
+        const messageBox = document.getElementById('message-box');
+        const messagesDiv = document.getElementById('messages');
+        const audio = document.getElementById("phase-audio");
+        const audioSource = document.getElementById("audio-source");
+
+        function updateAudio(phase) {
+            const audioSource = document.getElementById("audio-source");
+            const audio = document.getElementById("phase-audio");
+            if (!audio || !audioSource) return;
+
+            const audioFiles = {
+                night: "{{ url_for('static', filename='audio/night.mp3') }}",
+                day: "{{ url_for('static', filename='audio/day.mp3') }}",
+                voting: "{{ url_for('static', filename='audio/vote.mp3') }}"
+            };
+
+            if (audioFiles[phase]) {
+                audioSource.src = audioFiles[phase];
+                audio.load();
+                audio.play();
+            }
+        }
+
+
+    // Initialiser le son en fonction de la phase actuelle
+        updateAudio("{{ game.current_phase }}");
+        sendButton.addEventListener('click', () => {
+            const message = messageBox.value.trim();
+            if (message) {
+                socket.emit('message', {
+                    username: "{{ session['username'] }}",  // Utilisez le nom d'utilisateur de la session
+                    message: message,
+                    room: "game_{{ game.id }}"
+                });
+                messageBox.value = '';
+            }
+        });
+// Réception de l'événement d'élimination
+        socket.on('elimination', (data) => {
+            const messagesDiv = document.getElementById('messages');
+            const eliminationMessage = document.createElement('div');
+            eliminationMessage.classList.add('elimination-message');
+            eliminationMessage.innerHTML = `
+                <strong>Système :</strong> ${data.message} (${data.timestamp}).
+            `;
+            messagesDiv.appendChild(eliminationMessage);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight; // Scroll automatique
+        });
+        socket.on('player_eliminated', (data) => {
+            const messagesDiv = document.getElementById('messages');
+            const eliminationMessage = document.createElement('div');
+            eliminationMessage.classList.add('elimination-message');
+            eliminationMessage.innerHTML = `
+                <strong>Système :</strong> ${data.eliminatedPlayer} a été éliminé. Raison : ${data.reason}.
+            `;
+            messagesDiv.appendChild(eliminationMessage);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight; // Scroll automatique
+        });
+        let hasVoted = false;
+
+        function castWerewolfVote(victimId) {
+            if (hasVoted) {
+                alert("Vous avez déjà voté !");
+                return;
+            }
+
+            console.log(`DEBUG: Envoi du vote pour la victime ID = ${victimId}`);
+            socket.emit('werewolf_vote', {
+                room: `game_{{ game.id }}`,
+                victimId: victimId
+            });
+            hasVoted = true;
+        }
+
+        socket.on('game_over', (data) => {
+            alert(data.message);
+            window.location.href = "/home"; // Redirection vers l'accueil après la fin du jeu
+        });
+
+
+        if (sendButton && messageBox) {
+            sendButton.addEventListener('click', () => {
+                const message = messageBox.value.trim();
+                if (message) {
+                    socket.emit('message', {
+                        username: "{{ session['username'] }}",
+                        message: message,
+                        room: "game_{{ game.id }}"
+                    });
+                    messageBox.value = '';
+                }
+            });
+        }
+        // Réception des messages
+        socket.on('message', (data) => {
+            const msg = document.createElement('div');
+            msg.classList.add('message-block');
+            msg.innerHTML = `
+                <div class="message-header">
+                    <strong>${data.username || "Utilisateur inconnu"}</strong>
+                    <span>${data.timestamp || new Date().toLocaleTimeString()}</span>
+                </div>
+                <div class="message-content">${data.message || "Message non disponible"}</div>
+            `;
+            messagesDiv.appendChild(msg);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+// ... (keep existing socket initialization code)
+        function updateTimerDisplay(remainingTime) {
+            const timerElement = document.getElementById('phase-timer');
+            if (timerElement) {
+                const minutes = Math.floor(remainingTime / 60);
+                const seconds = remainingTime % 60;
+                timerElement.textContent = `Temps restant : ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            }
+        }
+        function startTimer(initialTime) {
+            clearInterval(timerInterval); // Réinitialiser tout timer existant
+            timer = initialTime;
+
+            timerInterval = setInterval(() => {
+                if (timer > 0) {
+                    timer--;
+                    updateTimerDisplay(timer);
+                } else {
+                    clearInterval(timerInterval);
+                    alert("La phase est terminée !");
+                }
+            }, 1000);
+        }
+        function showPhaseTransition(message) {
+            const phaseTransition = document.getElementById('phase-transition');
+            if (phaseTransition) {
+                phaseTransition.textContent = message;
+                phaseTransition.classList.add('active');
+                setTimeout(() => {
+                    phaseTransition.classList.remove('active');
+                }, 3000);
+            }
+        }
+               // Met à jour la phase et démarre le timer
+        function updatePhaseAndTimer(phase, remainingTime) {
+            // Mettre à jour le titre de la phase
+            const phaseTitle = document.getElementById('phase-title');
+            if (phaseTitle) {
+                const phaseNames = {
+                    night: "🌙 Nuit",
+                    day: "☀️ Jour",
+                    voting: "🗳️ Vote"
+                };
+                phaseTitle.textContent = `Phase actuelle : ${phaseNames[phase] || "Inconnue"}`;
+            }
+
+            // Démarrer le timer
+            startTimer(remainingTime);
+
+            // Mettre à jour la classe du <body> pour changer le fond
+            const body = document.getElementById('game-body');
+            if (body) {
+                body.className = phase; // Appliquer la classe correspondante
+            }
+        }
+        socket.emit('get_game_state', { game_id: "{{ game.id }}" });
+
+        socket.on('game_state', (data) => {
+            console.log("État initial de la partie :", data);
+            updatePhaseAndTimer(data.current_phase, data.remaining_time);
+            updateChatVisibility(data.current_phase, "{{ player.role }}");
+        });
+
+
+        // New function to handle UI updates
+        function updateUIForPhase(phase) {
+            const votingDiv = document.getElementById('voting');
+            const chatDiv = document.getElementById('chat');
+            const werewolfVoteDiv = document.getElementById('werewolf-vote');
+            const seerActionDiv = document.getElementById('seer-action');
+            const sorceressActionDiv = document.getElementById('sorceress-action');
+            const messagesDiv = document.getElementById('messages');
+            const chatDisabledMessage = document.querySelector('#chat p');
+            const playerRole = "{{ player.role }}";
+
+            // Reset voting state
+            hasVoted = false;
+
+            switch (phase) {
+                case 'voting':
+                    if (votingDiv) votingDiv.style.display = '{{ player.eliminated }}' === 'True' ? 'none' : 'block';
+                    if (chatDiv) chatDiv.style.display = 'none';
+                    if (werewolfVoteDiv) werewolfVoteDiv.style.display = 'none';
+                    if (seerActionDiv) seerActionDiv.style.display = 'none';
+                    if (sorceressActionDiv) sorceressActionDiv.style.display = 'none';
+                    break;
+
+                case 'night':
+                    if (votingDiv) votingDiv.style.display = 'none';
+                    if (chatDiv) {
+                        chatDiv.style.display = 'block';
+                        if (playerRole === 'Loup-Garou') {
+                            if (messagesDiv) messagesDiv.style.display = 'block';
+                            if (chatDisabledMessage) chatDisabledMessage.style.display = 'none';
+                        } else {
+                            if (messagesDiv) messagesDiv.style.display = 'none';
+                            if (chatDisabledMessage) chatDisabledMessage.style.display = 'block';
+                        }
+                    }
+                    if (werewolfVoteDiv) werewolfVoteDiv.style.display = playerRole === 'Loup-Garou' ? 'block' : 'none';
+                    if (seerActionDiv) seerActionDiv.style.display = playerRole === 'Voyante' ? 'block' : 'none';
+                    if (sorceressActionDiv) sorceressActionDiv.style.display = playerRole === 'Sorcière' ? 'block' : 'none';
+                    break;
+
+                case 'day':
+                    if (votingDiv) votingDiv.style.display = 'none';
+                    if (chatDiv) {
+                        chatDiv.style.display = 'block';
+                        if (messagesDiv) messagesDiv.style.display = 'block';
+                        if (chatDisabledMessage) chatDisabledMessage.style.display = 'none';
+                    }
+                    if (werewolfVoteDiv) werewolfVoteDiv.style.display = 'none';
+                    if (seerActionDiv) seerActionDiv.style.display = 'none';
+                    if (sorceressActionDiv) sorceressActionDiv.style.display = 'none';
+                    break;
+            }
+        }
+        socket.on('phase_change', (data) => {
+            console.log("Changement de phase :", data.new_phase);
+            console.log("Joueurs actifs :", data.active_players);
+
+            updateChatVisibility(data.new_phase, "{{ player.role }}");
+            updatePhaseAndTimer(data.new_phase, data.remaining_time || 60);
+            showPhaseTransition(data.notification || "Nouvelle phase...");
+
+            const votingContainer = document.getElementById('voting-container');
+            const votingOptions = document.getElementById('voting-options');
+
+            if (data.new_phase === 'voting') {
+                votingOptions.innerHTML = ''; // Réinitialise les options précédentes
+                console.log("DEBUG: Joueurs actifs pour le vote :", data.active_players);
+
+                if (data.active_players && Array.isArray(data.active_players)) {
+                    data.active_players.forEach(player => {
+                        const button = document.createElement('button');
+                        button.textContent = `Voter pour ${player.username}`;
+                        button.className = 'vote-button';
+                        button.onclick = () => castVote(player.user_id, player.username);
+                        votingOptions.appendChild(button);
+                    });
+                } else {
+                    console.error("Erreur : Aucun joueur actif reçu.");
+                    alert("Erreur : Impossible d'afficher les options de vote.");
+                }
+
+                votingContainer.style.display = 'block';
+            } else {
+                votingContainer.style.display = 'none';
+            }
+        });
+
+        // Helper function to show notifications
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            if (notification) {
+                notification.textContent = message;
+                notification.style.display = 'block';
+                setTimeout(() => {
+                    notification.style.display = 'none';
+                }, 3000);
+            }
+        }
+    });
+
+// ... (keep the rest of your existing script code)
+
+    </script>
+
+    <style>
+        .role-image {
+            width: 40px;
+            height: 40px;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        .role-icon {
+            display: inline-flex;
+            align-items: center;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .phase-transition {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            font-size: 2em;
+            padding: 20px 40px;
+            border-radius: 10px;
+            text-align: center;
+            z-index: 1000;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .fade-in {
+            animation: fadeInOut 3s;
+        }
+        #players-list {
+            margin-top: 20px;
+        }
+
+        .player-item {
+            font-size: 1.2rem;
+            list-style: none;
+            margin: 5px 0;
+        }
+
+        .player-item.eliminated {
+            text-decoration: line-through;
+            color: red;
+        }
+        #phase-audio {
+            display: none;
+        }
+    </style>
+</body>
+</html>

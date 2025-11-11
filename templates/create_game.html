@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Créer une partie</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        function validateRoles() {
+            const maxPlayers = parseInt(document.getElementById("max_players").value);
+            const numWerewolves = parseInt(document.getElementById("num_werewolves").value);
+            const numVillagers = parseInt(document.getElementById("num_villagers").value);
+            const numSpecialRoles = parseInt(document.getElementById("num_special_roles").value) || 0;
+
+            const totalRoles = numWerewolves + numVillagers + numSpecialRoles;
+
+            if (totalRoles > maxPlayers) {
+                alert("Le total des rôles dépasse le nombre maximum de joueurs !");
+                return false;
+            }
+
+            if (numWerewolves < 1 || numVillagers < 1) {
+                alert("Il doit y avoir au moins un Loup-Garou et un Villageois.");
+                return false;
+            }
+
+            return true;
+        }
+
+        function updateTotalRoles() {
+            const numWerewolves = parseInt(document.getElementById("num_werewolves").value) || 0;
+            const numVillagers = parseInt(document.getElementById("num_villagers").value) || 0;
+            const numSpecialRoles = parseInt(document.getElementById("num_special_roles").value) || 0;
+
+            const totalRoles = numWerewolves + numVillagers + numSpecialRoles;
+            document.getElementById("total-roles-display").textContent = `Total des rôles : ${totalRoles}`;
+        }
+    </script>
+</head>
+<body>
+    <div class="content">
+        <h1>Créer une nouvelle partie</h1>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div>
+                    {% for category, message in messages %}
+                        <p class="alert {{ category }}">{{ message }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        <form method="POST" action="{{ url_for('create_game') }}" onsubmit="return validateRoles();">
+            <h2>Informations de la Partie</h2>
+            <label for="game_name">Nom de la Partie :</label>
+            <input type="text" id="game_name" name="game_name" required>
+        
+            <label for="max_players">Nombre Maximum de Joueurs :</label>
+            <input type="number" id="max_players" name="max_players" min="2" required oninput="updateTotalRoles();">
+        
+            <h2>Rôles Inclus</h2>
+            <label>
+                <input type="checkbox" name="roles" value="Loup-Garou" checked>
+                Loup-Garou
+            </label>
+            <label>
+                <input type="checkbox" name="roles" value="Voyante">
+                Voyante
+            </label>
+            <label>
+                <input type="checkbox" name="roles" value="Sorcière">
+                Sorcière
+            </label>
+            <label>
+                <input type="checkbox" name="roles" value="Cupidon">
+                Cupidon
+            </label>
+            <label>
+                <input type="checkbox" name="roles" value="Fou">
+                Fou
+            </label>
+        
+            <h2>Nombre de Joueurs par Rôle</h2>
+            <label for="num_werewolves">Loup-Garous :</label>
+            <input type="number" id="num_werewolves" name="num_werewolves" min="1" required oninput="updateTotalRoles();">
+        
+            <label for="num_villagers">Villageois :</label>
+            <input type="number" id="num_villagers" name="num_villagers" min="1" required oninput="updateTotalRoles();">
+        
+            <label for="num_special_roles">Rôles Spéciaux :</label>
+            <input type="number" id="num_special_roles" name="num_special_roles" min="0" required oninput="updateTotalRoles();">
+
+            <p id="total-roles-display">Total des rôles : 0</p>
+        
+            <h2>Activer/Désactiver les Mécaniques</h2>
+            <label>
+                <input type="checkbox" name="mechanics" value="amour">
+                Activer la mécanique d'amour (Cupidon)
+            </label>
+            <label>
+                <input type="checkbox" name="mechanics" value="sorceress_powers">
+                Activer les pouvoirs de la Sorcière
+            </label>
+        
+            <button type="submit" class="button">Créer la Partie</button>
+        </form>
+        
+        <p style="text-align: center; margin-top: 10px;">
+            <a href="{{ url_for('home') }}" style="color: #007bff; text-decoration: none;">Retour à l'accueil</a>
+        </p>
+    </div>
+    <audio id="background-audio" autoplay loop>
+        <source src="{{ url_for('static', filename='audio/main.mp3') }}" type="audio/mpeg">
+        Votre navigateur ne supporte pas l'élément audio.
+    </audio>
+</body>
+</html>

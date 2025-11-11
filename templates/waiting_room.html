@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salle d'attente</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</head>
+<body>
+    <div class="navbar">
+        <div class="logo">Loup-Garou</div>
+        <div class="nav-links">
+            <a href="/">Accueil</a>
+            <a href="/rules" class="active">Règles</a>
+            <a href="/logout">Déconnexion</a>
+         </div>
+    </div>
+
+    <div class="content">
+        <h1>Salle d'attente - Partie {{ game.name }}</h1>
+        <p>Nombre maximum de joueurs : {{ game.max_players }}</p>
+        
+        <h2>Joueurs inscrits :</h2>
+        <ul>
+            {% for player in players %}
+            <li>{{ player.user.username }}</li>
+            {% endfor %}
+        </ul>
+        
+        {% if is_host %}
+        <form action="{{ url_for('start_game', game_id=game.id) }}" method="POST">
+            <button type="submit" class="auth-button">Démarrer la partie</button>
+        </form>
+        {% else %}
+        <p>Seul l'hôte peut démarrer la partie.</p>
+        {% endif %}
+        
+
+        <div id="chat-container">
+            <h2>Chat</h2>
+            <div id="messages" class="messages-container">
+                {% for msg in messages %}
+                <div class="message">
+                    <strong>{{ msg.user.username }}</strong> : {{ msg.content }}
+                    <span class="timestamp">{{ msg.timestamp.strftime('%H:%M:%S') }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <input type="text" id="message-box" placeholder="Écrivez un message...">
+            <button id="send">Envoyer</button>
+        </div>
+    </div>
+
+    <!-- Previous head and body content remains the same -->
+    <script>
+        const socket = io();
+        const username = "{{ session['username'] }}";
+        const currentGameId = "{{ game.id }}";
+        const room = `game_${currentGameId}`;
+        const messagesDiv = document.getElementById('messages');
+        
+        // Join the room with proper user data
+        socket.emit('join', { 
+            username: username, 
+            room: room 
+        });
+
+        // Single message event listener
+        socket.on('message', (data) => {
+            const messageUsername = data.username || "Utilisateur inconnu";
+            const messageContent = data.message || "Message non disponible";
+            const timestamp = data.timestamp || new Date().toLocaleTimeString();
+
+            const msg = document.createElement('div');
+            msg.classList.add('message-block');
+            msg.innerHTML = `
+                <div class="message-header">
+                    <strong>${messageUsername}</strong>
+                    <span>${timestamp}</span>
+                </div>
+                <div class="message-content">${messageContent}</div>
+            `;
+            messagesDiv.appendChild(msg);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        });
+
+        // Handle user join notifications
+        socket.on('user_joined', (data) => {
+            const msg = document.createElement('div');
+            msg.classList.add('message-block', 'system-message');
+            msg.innerHTML = `
+                <div class="message-content">
+                    ${data.username} a rejoint la partie
+                </div>
+            `;
+            messagesDiv.appendChild(msg);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        });
+
+        // Send message handling
+        const sendButton = document.getElementById('send');
+        const messageBox = document.getElementById('message-box');
+        
+        sendButton.addEventListener('click', () => {
+            const message = messageBox.value.trim();
+            if (message) {
+                socket.emit('message', {
+                    username: username,
+                    message: message,
+                    room: room,
+                    timestamp: new Date().toLocaleTimeString()
+                });
+                messageBox.value = '';
+            }
+        });
+
+        // Enter key support
+        messageBox.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendButton.click();
+            }
+        });
+
+        // Handle game start
+        socket.on('start_game', (data) => {
+            if (data.game_id == currentGameId) {
+                window.location.href = `/game/${data.game_id}`;
+            }
+        });
+
+        // Clean up on page leave
+        window.addEventListener('beforeunload', () => {
+            socket.emit('leave', { username: username, room: room });
+        });
+    </script>
+
+    <style>
+        .system-message {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 5px 0;
+        }
+        
+        .message-block {
+            margin: 5px 0;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+        
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .message-content {
+            margin-top: 3px;
+        }
+</style>
+    
+</body>
+<audio id="background-audio" autoplay loop>
+    <source src="{{ url_for('static', filename='audio/main.mp3') }}" type="audio/mpeg">
+    Votre navigateur ne supporte pas l'élément audio.
+</audio>
+</html>
